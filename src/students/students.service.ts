@@ -337,6 +337,7 @@ export class StudentsService {
       phone: student.phone,
       country: student.country,
       school: student.cbcProfile?.school || student.ascgProfile?.school?.school || null,
+      parentalConsent: student.ascgProfile?.parentalConsent || null
     };
   }
 

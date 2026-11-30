@@ -4,6 +4,7 @@ import { UpdateAscgParticipationDto } from './dto/update-ascg-participation.dto'
 import { InjectRepository } from '@nestjs/typeorm';
 import { AscgParticipation } from './entities/ascg-participation.entity';
 import { Repository } from 'typeorm';
+import { Program } from 'src/common/enum';
 
 @Injectable()
 export class AscgParticipationService {
@@ -13,8 +14,12 @@ export class AscgParticipationService {
   ) { }
 
   async create(createAscgParticipationDto: CreateAscgParticipationDto) {
-    const participation = this.ascgParticipationRepository.create(createAscgParticipationDto);
-    return await this.ascgParticipationRepository.save(participation);
+    const participation = this.ascgParticipationRepository.create({
+      ...createAscgParticipationDto,
+      type: createAscgParticipationDto.type ?? Program.ASCG,
+    });
+
+    return this.ascgParticipationRepository.save(participation);
   }
 
   async findAll() {

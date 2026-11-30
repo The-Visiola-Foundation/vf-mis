@@ -7,9 +7,11 @@ import { UserRole } from 'src/common/user-role.enum';
 import { CbcProfileService } from './cbc-profile.service';
 import { CreateCbcProfileDto } from './dto/create-cbc-profile.dto';
 import { UpdateCbcProfileDto } from './dto/update-cbc-profile.dto';
+import { Public } from 'src/auth/decorators/public.decorator';
 
 const STAFF = [UserRole.ADMIN, UserRole.KEY_STAFF, UserRole.PROGRAMME_STAFF];
 
+@Public()
 @ApiTags('CBC Profile')
 @Controller('cbc-profile')
 @UseGuards(RolesGuard)
@@ -31,6 +33,12 @@ export class CbcProfileController {
   @ApiResponse({ status: 200, description: 'CBC profiles returned.' })
   findAll() {
     return this.cbcProfileService.findAll();
+  }
+
+
+  @Get('stats')
+  getStats() {
+    return this.cbcProfileService.getStats()
   }
 
   @Get(':id')
