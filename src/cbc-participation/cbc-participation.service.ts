@@ -15,6 +15,7 @@ export interface FindAllResult {
   uniqueCount: number;
   tracks: { trackId: string; trackName: string; studentCount: number }[];
   cohortsBreakdown?: { cohort: Cohort; studentCount: number }[];
+  countryBreakdown?: { country: string; studentCount: number }[];
 }
 
 @Injectable()
@@ -75,7 +76,7 @@ export class CbcParticipationService {
       .addSelect('student.firstName', 'firstName')
       .addSelect('student.lastName', 'lastName')
       .addSelect('student.dateOfBirth', 'dateOfBirth')
-      .addSelect('profile.school', 'school')
+      .addSelect('student.country', 'country')
       .addSelect('participation.year', 'year')
       .addSelect('participation.cohort', 'cohort')
       .addSelect('participation.trackId', 'trackId')
@@ -91,12 +92,55 @@ export class CbcParticipationService {
       firstName: row.firstName,
       lastName: row.lastName,
       dateOfBirth: row.dateOfBirth,
-      school: row.school ?? null,
+      country: row.country ?? null,
       year: Number(row.year),
       cohort: row.cohort,
       trackId: row.trackId,
       trackName: row.trackName ?? null,
     }));
+
+    // Country breakdown query
+    const countryQuery = this.participation
+      .createQueryBuilder('participation')
+      .leftJoin(Student, 'student', 'student.id = participation.studentId')
+      .select('student.country', 'country')
+      .addSelect('COUNT(DISTINCT participation.studentId)', 'studentCount')
+      .groupBy('student.country');
+
+    if (cohort) {
+      countryQuery.andWhere('participation.cohort = :cohort', { cohort });
+    }
+
+    if (trackId) {
+      countryQuery.andWhere('participation.trackId = :trackId', { trackId });
+    }
+
+    if (year !== undefined && !Number.isNaN(year)) {
+      countryQuery.andWhere('participation.year = :year', { year });
+    }
+
+    if (search?.trim()) {
+      countryQuery.andWhere(
+        `(student.firstName ILIKE :search OR student.lastName ILIKE :search)`,
+        { search: `%${search.trim()}%` },
+      );
+    }
+
+    const countryRows = await countryQuery
+      .orderBy('student.country', 'ASC')
+      .getRawMany();
+
+    const countryTotals = new Map<string, number>();
+
+    for (const row of countryRows) {
+      const country = row.country?.trim() || 'Unknown';
+      countryTotals.set(country, (countryTotals.get(country) ?? 0) + Number(row.studentCount));
+    }
+
+    const countries = Array.from(countryTotals, ([country, studentCount]) => ({
+      country,
+      studentCount,
+    })).sort((a, b) => b.studentCount - a.studentCount || a.country.localeCompare(b.country));
 
     return {
       data,
@@ -104,6 +148,7 @@ export class CbcParticipationService {
       page: safePage,
       limit: safeLimit,
       totalPages: Math.ceil(totalCount / safeLimit) || 1,
+      countryBreakdown: countries,
     };
   }
 
