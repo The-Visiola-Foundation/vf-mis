@@ -15,6 +15,11 @@ export class AccessTokenGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    // In development, allow all routes without authentication
+    if (process.env.NODE_ENV !== 'production') {
+      return true;
+    }
+
     const request = context.switchToHttp().getRequest<Request>();
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
       context.getHandler(),

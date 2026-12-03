@@ -12,6 +12,11 @@ export class CreateAscgParticipationDto {
   @IsString()
   schoolId!: string;
 
+  @ApiProperty({ description: 'Class identifier.', example: 'SS3B' })
+  @IsString()
+  @IsOptional()
+  class!: string;
+
   @ApiPropertyOptional({
     description: 'ASCG participation type.',
     enum: Program,

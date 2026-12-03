@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Roles } from 'src/auth/decorators/roles.decorator';
 import { WriteProtected } from 'src/auth/decorators/write-protected.decorator';
@@ -31,6 +31,29 @@ export class AscgParticipationController {
   @ApiResponse({ status: 200, description: 'Participation records returned.' })
   findAll() {
     return this.ascgParticipationService.findAll();
+  }
+
+  @Get('filters')
+  @ApiOperation({ summary: 'List ASCG participation records with filters' })
+  @ApiResponse({ status: 200, description: 'Filtered participation records returned.' })
+  findWithFilters(
+    @Query('search') search?: string,
+    @Query('schoolId') schoolId?: string,
+    @Query('year') year?: number,
+    @Query('page') page = 1,
+    @Query('limit') limit = 10,
+  ) {
+    const requestPage = Math.max(1, Number(page) || 1);
+    const requestLimit = Math.max(1, Number(limit) || 10);
+    const requestParams = {
+      search: (search ?? '').trim() || undefined,
+      schoolId: schoolId ?? undefined,
+      year: year ?? undefined,
+      page: requestPage,
+      limit: requestLimit,
+    };
+
+    return this.ascgParticipationService.findWithFilters(requestParams);
   }
 
   @Get(':id')

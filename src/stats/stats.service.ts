@@ -275,53 +275,53 @@ export class StatsService {
     };
   }
 
-async getScParticipationStats(): Promise<{
-  totalEnrolments: number;
-  uniqueStudents: number;
-  studentsWithRepeatEnrolments: number;
-  sscEnrolments: number;
-  dscEnrolments: number;
-}> {
-  const result = await this.scParticipationRepo
-    .createQueryBuilder('participation')
-    .select('COUNT(participation.id)', 'totalEnrolments')
-    .addSelect(
-      'COUNT(DISTINCT participation.studentId)',
-      'uniqueStudents',
-    )
-    .addSelect(
-      `COUNT(DISTINCT CASE WHEN participation."studentId" IN (
+  async getScParticipationStats(): Promise<{
+    totalEnrolments: number;
+    uniqueStudents: number;
+    studentsWithRepeatEnrolments: number;
+    sscEnrolments: number;
+    dscEnrolments: number;
+  }> {
+    const result = await this.scParticipationRepo
+      .createQueryBuilder('participation')
+      .select('COUNT(participation.id)', 'totalEnrolments')
+      .addSelect(
+        'COUNT(DISTINCT participation.studentId)',
+        'uniqueStudents',
+      )
+      .addSelect(
+        `COUNT(DISTINCT CASE WHEN participation."studentId" IN (
         SELECT "studentId"
         FROM sc_participations
         GROUP BY "studentId"
         HAVING COUNT(*) > 1
       ) THEN participation."studentId" END)`,
-      'studentsWithRepeatEnrolments',
-    )
-    .addSelect(
-      'COUNT(CASE WHEN participation.type = :ssc THEN 1 END)',
-      'sscEnrolments',
-    )
-    .addSelect(
-      'COUNT(CASE WHEN participation.type = :dsc THEN 1 END)',
-      'dscEnrolments',
-    )
-    .setParameters({
-      ssc: CampType.SSC,
-      dsc: CampType.DSC,
-    })
-    .getRawOne();
+        'studentsWithRepeatEnrolments',
+      )
+      .addSelect(
+        'COUNT(CASE WHEN participation.type = :ssc THEN 1 END)',
+        'sscEnrolments',
+      )
+      .addSelect(
+        'COUNT(CASE WHEN participation.type = :dsc THEN 1 END)',
+        'dscEnrolments',
+      )
+      .setParameters({
+        ssc: CampType.SSC,
+        dsc: CampType.DSC,
+      })
+      .getRawOne();
 
-  return {
-    totalEnrolments: Number(result?.totalEnrolments ?? 0),
-    uniqueStudents: Number(result?.uniqueStudents ?? 0),
-    studentsWithRepeatEnrolments: Number(
-      result?.studentsWithRepeatEnrolments ?? 0,
-    ),
-    sscEnrolments: Number(result?.sscEnrolments ?? 0),
-    dscEnrolments: Number(result?.dscEnrolments ?? 0),
-  };
-}
+    return {
+      totalEnrolments: Number(result?.totalEnrolments ?? 0),
+      uniqueStudents: Number(result?.uniqueStudents ?? 0),
+      studentsWithRepeatEnrolments: Number(
+        result?.studentsWithRepeatEnrolments ?? 0,
+      ),
+      sscEnrolments: Number(result?.sscEnrolments ?? 0),
+      dscEnrolments: Number(result?.dscEnrolments ?? 0),
+    };
+  }
 
   async getAscgStudentsConsentStats(): Promise<{
     totalStudents: number;

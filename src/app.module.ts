@@ -21,25 +21,45 @@ import { StatsModule } from './stats/stats.module';
 import { StudentsModule } from './students/students.module';
 import { TracksModule } from './tracks/tracks.module';
 
+
+const envName =
+  process.env.NODE_ENV === 'production' ? 'production' : 'development';
+
+console.log(envName);
+
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      envFilePath: `.env.${envName}`,
     }),
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (configService: ConfigService): TypeOrmModuleOptions => ({
-        type: 'postgres',
-        // host: configService.get<string>('DB_HOST'),
-        // port: configService.get<number>('DB_PORT'),
-        // username: configService.get<string>('DB_USERNAME'),
-        // password: configService.get<string>('DB_PASSWORD'),
-        // database: configService.get<string>('DB_NAME'),
-        url: configService.getOrThrow<string>("DATABASE_URL"),
-        autoLoadEntities: true,
-        synchronize: true,
-      }),
+      useFactory: (configService: ConfigService): TypeOrmModuleOptions => {
+        const databaseUrl = configService.get<string>('DATABASE_URL');
+
+        if (databaseUrl) {
+          return {
+            type: 'postgres',
+            url: databaseUrl,
+            autoLoadEntities: true,
+            synchronize: true,
+          };
+        }
+
+        // Fall back to individual DB_* environment variables with local defaults
+        return {
+          type: 'postgres',
+          host: configService.get<string>('DB_HOST') ?? 'localhost',
+          port: configService.get<number>('DB_PORT') ?? 5432,
+          username: configService.get<string>('DB_USERNAME') ?? 'postgres',
+          password: configService.get<string>('DB_PASSWORD') ?? 'password',
+          database: configService.get<string>('DB_DATABASE') ?? 'postgre',
+          autoLoadEntities: true,
+          synchronize: true,
+        };
+      },
     }),
     EventEmitterModule.forRoot(),
     JwtModule.register({}),
@@ -69,4 +89,4 @@ import { TracksModule } from './tracks/tracks.module';
     },
   ],
 })
-export class AppModule {}
+export class AppModule { }
