@@ -7,6 +7,7 @@ import { CbcProfile } from 'src/cbc-profile/entities/cbc-profile.entity';
 import { Repository } from 'typeorm';
 import { Cohort } from 'src/common/enum';
 import { Track } from 'src/tracks/entities/track.entity';
+import { Student } from 'src/students/entities/student.entity';
 
 export interface FindAllResult {
   year: number;
@@ -29,7 +30,83 @@ export class CbcParticipationService {
     return await this.participation.save(part);
   }
 
-2
+  async findWithFilters(requestParams: {
+    search?: string;
+    year?: number;
+    cohort?: string;
+    trackId?: string;
+    page: number;
+    limit: number;
+  }) {
+    const { search, year, cohort, trackId, page, limit } = requestParams;
+    const safePage = Math.max(Number(page) || 1, 1);
+    const safeLimit = Math.min(Math.max(Number(limit) || 10, 1), 100);
+
+    const queryBuilder = this.participation
+      .createQueryBuilder('participation')
+      .leftJoin(Student, 'student', 'student.id = participation.studentId')
+      .leftJoin(CbcProfile, 'profile', 'profile.studentId = participation.studentId')
+      .leftJoin(Track, 'track', 'CAST(track.id AS VARCHAR) = participation.trackId');
+
+    if (search?.trim()) {
+      queryBuilder.andWhere(
+        `(student.firstName ILIKE :search OR student.lastName ILIKE :search)`,
+        { search: `%${search.trim()}%` },
+      );
+    }
+
+    if (year !== undefined && !Number.isNaN(year)) {
+      queryBuilder.andWhere('participation.year = :year', { year });
+    }
+
+    if (cohort) {
+      queryBuilder.andWhere('participation.cohort = :cohort', { cohort });
+    }
+
+    if (trackId) {
+      queryBuilder.andWhere('participation.trackId = :trackId', { trackId });
+    }
+
+    const totalCount = await queryBuilder.getCount();
+
+    const rows = await queryBuilder
+      .select('participation.id', 'id')
+      .addSelect('participation.studentId', 'studentId')
+      .addSelect('student.firstName', 'firstName')
+      .addSelect('student.lastName', 'lastName')
+      .addSelect('student.dateOfBirth', 'dateOfBirth')
+      .addSelect('profile.school', 'school')
+      .addSelect('participation.year', 'year')
+      .addSelect('participation.cohort', 'cohort')
+      .addSelect('participation.trackId', 'trackId')
+      .addSelect('track.track', 'trackName')
+      .orderBy('participation.id', 'DESC')
+      .offset((safePage - 1) * safeLimit)
+      .limit(safeLimit)
+      .getRawMany();
+
+    const data = rows.map((row) => ({
+      id: String(row.id),
+      studentId: row.studentId,
+      firstName: row.firstName,
+      lastName: row.lastName,
+      dateOfBirth: row.dateOfBirth,
+      school: row.school ?? null,
+      year: Number(row.year),
+      cohort: row.cohort,
+      trackId: row.trackId,
+      trackName: row.trackName ?? null,
+    }));
+
+    return {
+      data,
+      totalCount,
+      page: safePage,
+      limit: safeLimit,
+      totalPages: Math.ceil(totalCount / safeLimit) || 1,
+    };
+  }
+
   async findAll(year?: number) {
   // 1. Get total participation and unique student counts
   const summaryQuery = this.participation

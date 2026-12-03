@@ -6,6 +6,7 @@ import { ScParticipation } from './entities/sc-participation.entity';
 import { Repository } from 'typeorm';
 import { CampType } from 'src/common/enum';
 import { SCMetric } from './entities/sc-report.entity';
+import { Student } from 'src/students/entities/student.entity';
 
 @Injectable()
 export class ScParticipationService {
@@ -62,6 +63,78 @@ export class ScParticipationService {
       sscCount: Number(records.sscCount),
       dscCount: Number(records.dscCount),
       metrics: metricQuery
+    };
+  }
+
+  async findWithFilters(requestParams: {
+    search?: string;
+    year?: number;
+    type?: string;
+    theme?: string;
+    page: number;
+    limit: number;
+  }) {
+    const { search, year, type, theme, page, limit } = requestParams;
+    const safePage = Math.max(Number(page) || 1, 1);
+    const safeLimit = Math.min(Math.max(Number(limit) || 10, 1), 100);
+
+    const queryBuilder = this.scParticipationRepository
+      .createQueryBuilder('participation')
+      .leftJoin(Student, 'student', 'student.id = participation.studentId');
+
+    if (search?.trim()) {
+      queryBuilder.andWhere(
+        `(student.firstName ILIKE :search OR student.lastName ILIKE :search)`,
+        { search: `%${search.trim()}%` },
+      );
+    }
+
+    if (year !== undefined && !Number.isNaN(year)) {
+      queryBuilder.andWhere('participation.year = :year', { year });
+    }
+
+    if (type) {
+      queryBuilder.andWhere('participation.type = :type', { type });
+    }
+
+    if (theme) {
+      queryBuilder.andWhere('participation.theme ILIKE :theme', { theme: `%${theme}%` });
+    }
+
+    const totalCount = await queryBuilder.getCount();
+
+    const rows = await queryBuilder
+      .select('participation.id', 'id')
+      .addSelect('participation.studentId', 'studentId')
+      .addSelect('student.firstName', 'firstName')
+      .addSelect('student.lastName', 'lastName')
+      .addSelect('student.dateOfBirth', 'dateOfBirth')
+      .addSelect('participation.year', 'year')
+      .addSelect('participation.type', 'type')
+      .addSelect('participation.theme', 'theme')
+      .orderBy('participation.id', 'DESC')
+      .offset((safePage - 1) * safeLimit)
+      .limit(safeLimit)
+      .getRawMany();
+
+    const data = rows.map((row) => ({
+      id: String(row.id),
+      studentId: row.studentId,
+      firstName: row.firstName,
+      lastName: row.lastName,
+      dateOfBirth: row.dateOfBirth,
+      school: null,
+      year: Number(row.year),
+      type: row.type,
+      theme: row.theme ?? null,
+    }));
+
+    return {
+      data,
+      totalCount,
+      page: safePage,
+      limit: safeLimit,
+      totalPages: Math.ceil(totalCount / safeLimit) || 1,
     };
   }
 

@@ -35,6 +35,30 @@ export class CbcParticipationController {
     return this.cbcParticipationService.findAll(year);
   }
 
+  @Get('filters')
+  @ApiOperation({ summary: 'List CBC participation records with filters' })
+  @ApiResponse({ status: 200, description: 'Filtered participation records returned.' })
+  findWithFilters(
+    @Query('search') search?: string,
+    @Query('year') year?: number,
+    @Query('cohort') cohort?: string,
+    @Query('trackId') trackId?: string,
+    @Query('page') page = 1,
+    @Query('limit') limit = 10,
+  ) {
+    const requestPage = Math.max(1, Number(page) || 1);
+    const requestLimit = Math.max(1, Number(limit) || 10);
+
+    return this.cbcParticipationService.findWithFilters({
+      search: (search ?? '').trim() || undefined,
+      year: year !== undefined ? Number(year) : undefined,
+      cohort: (cohort ?? '').trim() || undefined,
+      trackId: (trackId ?? '').trim() || undefined,
+      page: requestPage,
+      limit: requestLimit,
+    });
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Fetch one CBC participation record by id' })
   @ApiParam({ name: 'id', type: Number, description: 'Participation record id' })

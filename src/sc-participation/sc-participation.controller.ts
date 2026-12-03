@@ -1,4 +1,3 @@
-
 import {
   Controller,
   Get,
@@ -71,6 +70,33 @@ export class ScParticipationController {
     @Query('year', new ParseIntPipe({ optional: true })) year?: number,
   ) {
     return this.scParticipationService.findAll(year);
+  }
+
+  @Get('filters')
+  @ApiOperation({ summary: 'List SC participation records with filters' })
+  @ApiResponse({
+    status: 200,
+    description: 'Filtered participation records returned.',
+  })
+  findWithFilters(
+    @Query('search') search?: string,
+    @Query('year', new ParseIntPipe({ optional: true })) year?: number,
+    @Query('type') type?: string,
+    @Query('theme') theme?: string,
+    @Query('page') page = 1,
+    @Query('limit') limit = 10,
+  ) {
+    const requestPage = Math.max(1, Number(page) || 1);
+    const requestLimit = Math.max(1, Number(limit) || 10);
+
+    return this.scParticipationService.findWithFilters({
+      search: (search ?? '').trim() || undefined,
+      year,
+      type: (type ?? '').trim() || undefined,
+      theme: (theme ?? '').trim() || undefined,
+      page: requestPage,
+      limit: requestLimit,
+    });
   }
 
   @Get(':id')
