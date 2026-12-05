@@ -235,14 +235,17 @@ export class StatsService {
     const hasYear = year !== undefined && year !== null && year !== '' && !Number.isNaN(Number(year));
     const selectedYear = hasYear ? Number(year) : undefined;
 
-    const [ascg, cbc, sc, countries, students, consent] = await Promise.all([
+    const [ascg, cbc, sc, countries, students, consent, schoolsCount, trackCount, academics] = await Promise.all([
       this.buildProgramStats(this.ascgParticipationRepo, Program.ASCG, undefined, selectedYear),
       // this.buildProgramStats(this.ascgParticipationRepo, Program.OUTREACH, undefined, selectedYear),
       this.buildProgramStats(this.cbcParticipationRepo, undefined, undefined, selectedYear),
       this.getScParticipationStats(),
       this.getCountryBreakdown(),
       this.studentRepo.count(),
-      this.getAscgStudentsConsentStats()
+      this.getAscgStudentsConsentStats(),
+      this.schoolRepo.count(),
+      this.trackRepo.count(),
+      this.academicRepo.find()
     ]);
 
     const studentCountByYear = await this.studentRepo
@@ -254,9 +257,9 @@ export class StatsService {
       .getRawMany();
 
 
-    const schoolsCount = await this.schoolRepo.count();
-    const trackCount = await this.trackRepo.count();
-    const academics = await this.academicRepo.find();
+    // const schoolsCount = await this.schoolRepo.count();
+    // const trackCount = await this.trackRepo.count();
+    // const academics = await this.academicRepo.find();
 
     return {
       ASCG: {
