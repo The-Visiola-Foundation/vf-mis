@@ -108,7 +108,7 @@ export class AscgParticipationService {
   }
 
   async update(id: number, updateAscgParticipationDto: UpdateAscgParticipationDto) {
-    await this.ascgParticipationRepository.update(id, updateAscgParticipationDto as any);
+    await this.ascgParticipationRepository.update(id, { ...updateAscgParticipationDto });
     return await this.findOne(id);
   }
 

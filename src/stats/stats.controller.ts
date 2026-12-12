@@ -39,6 +39,8 @@ export class StatsController {
     return this.statsService.diagnoseParticipationCounts();
   }
 
+  @Get()
+
   @Roles(...STAFF_AND_BOARD)
   @ApiOperation({ summary: 'Get unclassified students for review' })
   @ApiResponse({ status: 200, description: 'Unclassified students returned.' })
