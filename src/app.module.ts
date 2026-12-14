@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AuditModule } from './audit/audit.module';
 import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { EventEmitterModule } from '@nestjs/event-emitter';
@@ -75,6 +76,7 @@ console.log(envName);
     TracksModule,
     StatsModule,
     AcademicsModule,
+    AuditModule,
   ],
   controllers: [AppController],
   providers: [

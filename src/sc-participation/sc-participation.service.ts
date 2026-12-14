@@ -32,6 +32,7 @@ export class ScParticipationService {
         `COUNT(CASE WHEN p.type = :dsc THEN 1 END)`,
         'dscCount',
       )
+      .addSelect(`COUNT(DISTINCT p.studentId)`, 'uniqueStudentCount')
       .setParameters({
         ssc: CampType.SSC,
         dsc: CampType.DSC,
@@ -43,26 +44,28 @@ export class ScParticipationService {
 
     const records = await query.getRawOne();
 
-    let metricQuery;
+    let metrics: SCMetric[];
     if (year) {
-      metricQuery = await this.scMetricRepository.find({ where: { year } });
+      metrics = await this.scMetricRepository.find({ where: { year } });
     } else {
-      metricQuery = await this.scMetricRepository.find({
+      const latest = await this.scMetricRepository.find({
         order: { year: 'DESC' },
-        take: 1
+        take: 1,
       });
-
-      const currentYear = metricQuery.year as number
-      metricQuery = metricQuery = await this.scMetricRepository.find({ where: { year } });
+      const currentYear = latest[0]?.year;
+      metrics =
+        currentYear !== undefined
+          ? await this.scMetricRepository.find({ where: { year: currentYear } })
+          : [];
     }
-
 
     return {
       year: year ?? 0,
       total: Number(records.total),
       sscCount: Number(records.sscCount),
       dscCount: Number(records.dscCount),
-      metrics: metricQuery
+      uniqueStudentCount: Number(records.uniqueStudentCount),
+      metrics,
     };
   }
 
